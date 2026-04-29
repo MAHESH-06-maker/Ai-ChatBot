@@ -11,7 +11,7 @@ const darkmode = document.querySelector("#dark-mode");
 const lightmode = document.querySelector("#light-mode");
 const container = document.querySelector(".container");
 
-const API_KEY = "AIzaSyC8UyI2-XiFIOtxTMYx26kzSnAy0v_zRWM";
+const API_KEY = "Your api key";
 const URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${API_KEY}`;
 
 const conversationHistory = [];
