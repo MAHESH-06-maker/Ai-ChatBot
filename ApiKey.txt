@@ -1,0 +1,206 @@
+AIzaSyC8UyI2-XiFIOtxTMYx26kzSnAy0v_zRWM
+
+const send = document.querySelector("#send-prompt");
+const input = document.querySelector("#input");
+const chat = document.querySelector(".chat");
+const form = document.querySelector("form");
+const fileInput = document.querySelector("#file-input");
+const uploadBtn = document.querySelector("#upload-file");
+const stopBtn = document.querySelector("#stop-btn");
+const deleteBtn = document.querySelector("#delete-chat");
+const imagePreviewBox = document.querySelector("#image-preview-box");
+
+const API_KEY = "";
+const URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${API_KEY}`;
+
+const conversationHistory = [];
+let selectedImageBase64 = null;  // stores base64 of selected image
+let selectedImageType = null;    // stores mime type e.g. image/png
+let abortController = null;      // for stop button
+let typeWriterInterval = null;   // for stopping typewriter too
+
+// --- FILE UPLOAD ---
+uploadBtn.addEventListener("click", () => fileInput.click());
+
+fileInput.addEventListener("change", () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        // e.result is "data:image/png;base64,xxxx"
+        // split to get just the base64 part
+        const base64 = e.target.result.split(",")[1];
+        selectedImageBase64 = base64;
+        selectedImageType = file.type;
+
+        // show small preview in prompt box
+        imagePreviewBox.innerHTML = `
+            <div class="preview-wrapper">
+                <img src="${e.target.result}" class="preview-img">
+                <button id="remove-img"><span class="material-symbols-outlined">close</span></button>
+            </div>
+        `;
+
+        document.querySelector("#remove-img").addEventListener("click", clearImage);
+    };
+    reader.readAsDataURL(file);
+    fileInput.value = ""; // reset so same file can be re-selected
+});
+
+function clearImage() {
+    selectedImageBase64 = null;
+    selectedImageType = null;
+    imagePreviewBox.innerHTML = "";
+}
+
+// --- SEND MESSAGE ---
+async function sendMessage() {
+    const usertext = input.value.trim();
+    if (!usertext && !selectedImageBase64) return;
+
+    // build user chat bubble
+    const userDiv = document.createElement("div");
+    userDiv.classList.add("user");
+
+    // if image selected, show it in chat
+    if (selectedImageBase64) {
+        const imgEl = document.createElement("img");
+        imgEl.src = `data:${selectedImageType};base64,${selectedImageBase64}`;
+        imgEl.classList.add("chat-image");
+        userDiv.appendChild(imgEl);
+    }
+
+    if (usertext) {
+        const userMsg = document.createElement("p");
+        userMsg.textContent = usertext;
+        userDiv.appendChild(userMsg);
+    }
+
+    chat.appendChild(userDiv);
+    input.value = "";
+
+    // build gemini loading bubble
+    const GeminiDiv = document.createElement("div");
+    GeminiDiv.classList.add("Gemini");
+    const geminiLogo = document.createElement("img");
+    geminiLogo.src = "gemini-chatbot-logo.svg";
+    geminiLogo.classList.add("rotate");
+    const GeminiMsg = document.createElement("p");
+    GeminiMsg.textContent = "Just a sec...";
+    GeminiDiv.appendChild(geminiLogo);
+    GeminiDiv.appendChild(GeminiMsg);
+    chat.appendChild(GeminiDiv);
+    chat.scrollTop = chat.scrollHeight;
+
+    // build parts for API (text + optional image)
+    const parts = [];
+    if (usertext) parts.push({ text: usertext });
+    if (selectedImageBase64) {
+        parts.push({
+            inline_data: {
+                mime_type: selectedImageType,
+                data: selectedImageBase64
+            }
+        });
+    }
+
+    conversationHistory.push({ role: "user", parts });
+    clearImage(); // clear preview after sending
+
+    // show stop button, hide send
+    send.style.display = "none";
+    stopBtn.style.display = "flex";
+
+    abortController = new AbortController();
+
+    try {
+        const res = await fetch(URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: conversationHistory }),
+            signal: abortController.signal  // attach abort signal
+        });
+
+        const data = await res.json();
+        const reply = data.candidates[0].content.parts[0].text;
+
+        geminiLogo.classList.remove("rotate");
+        typeWriter(GeminiMsg, reply);
+
+        conversationHistory.push({ role: "model", parts: [{ text: reply }] });
+
+    } catch (error) {
+        if (error.name === "AbortError") {
+            GeminiMsg.textContent = "Response stopped.";
+        } else {
+            GeminiMsg.textContent = "Something went wrong. Try again.";
+        }
+        geminiLogo.classList.remove("rotate");
+        conversationHistory.pop();
+
+    } finally {
+        // restore send button
+        send.style.display = "flex";
+        stopBtn.style.display = "none";
+        chat.scrollTop = chat.scrollHeight;
+    }
+}
+
+// --- STOP BUTTON ---
+stopBtn.addEventListener("click", () => {
+    if (abortController) abortController.abort();
+    if (typeWriterInterval) {
+        clearInterval(typeWriterInterval);
+        typeWriterInterval = null;
+    }
+    send.style.display = "flex";
+    stopBtn.style.display = "none";
+});
+
+// --- DELETE CHAT ---
+deleteBtn.addEventListener("click", () => {
+    chat.innerHTML = "";
+    conversationHistory.length = 0;
+    clearImage();
+    if (typeWriterInterval) clearInterval(typeWriterInterval);
+    if (abortController) abortController.abort();
+    send.style.display = "flex";
+    stopBtn.style.display = "none";
+});
+
+// --- MARKDOWN PARSER ---
+function parseMarkdown(text) {
+    return text
+        .replace(/```[\w]*\n?([\s\S]*?)```/g, "<pre><code>$1</code></pre>")
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*(.+?)\*/g, "<em>$1</em>")
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/^### (.+)/gm, "<h3>$1</h3>")
+        .replace(/^## (.+)/gm, "<h2>$1</h2>")
+        .replace(/^# (.+)/gm, "<h1>$1</h1>")
+        .replace(/^\* (.+)/gm, "<li>$1</li>")
+        .replace(/(<li>.*<\/li>)/gs, "<ul>$1</ul>")
+        .replace(/\n/g, "<br>");
+}
+
+// --- TYPEWRITER ---
+function typeWriter(element, rawText, speed = 20) {
+    element.innerHTML = "";
+    const words = rawText.split(" ");
+    let i = 0;
+    typeWriterInterval = setInterval(() => {
+        if (i >= words.length) {
+            clearInterval(typeWriterInterval);
+            typeWriterInterval = null;
+            element.innerHTML = parseMarkdown(rawText);
+            return;
+        }
+        element.innerHTML = parseMarkdown(words.slice(0, i + 1).join(" "));
+        i++;
+        chat.scrollTop = chat.scrollHeight;
+    }, speed);
+}
+
+form.addEventListener("submit", (e) => { e.preventDefault(); sendMessage(); });
+send.addEventListener("click", (e) => { e.preventDefault(); sendMessage(); });

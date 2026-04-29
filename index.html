@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+    <link rel="stylesheet" href="style.css">
+    <title>AI ChatBot</title>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Hello there</h1>
+            <h2>How can i help you today?</h2>
+        </header>
+
+        <ul class="suggestions">
+            <li class="suggestion-box">
+                <p>Create website design for coffee shop.</p>
+                <span class="material-symbols-outlined">draw</span>
+            </li>
+            <li class="suggestion-box">
+                <p>Explore IPL fan zone.</p>
+                <span class="material-symbols-outlined">explore</span>
+            </li>
+            <li class="suggestion-box">
+                <p>Suggest some tools for debugging javascript code.</p>
+                <span class="material-symbols-outlined">frame_bug</span>
+            </li>
+            <li class="suggestion-box">
+                <p>Create landing page for cake shop startup.</p>
+                <span class="material-symbols-outlined">code</span>
+            </li>
+        </ul>
+
+        <div class="chat"></div>
+        
+
+        <div class="prompt-box">
+            <div id="image-preview-box"></div>
+            <div class="prompt">
+                <form action="#" class="prompt-form" autocomplete="off">
+                    <input id="input" type="text" placeholder="Ask Gemini" autocomplete="off">
+                    <input type="file" id="file-input" hidden>
+                    <div class="prompt-actions">
+                        <button type="button" id="upload-file"><span class="material-symbols-outlined">attach_file_add</span></button>
+                        <button type="submit" id="send-prompt"><span class="material-symbols-outlined">arrow_upward</span></button>
+                        <button type="button" id="stop-btn" style="display:none"><span class="material-symbols-outlined">stop_circle</span></button>
+                    </div>
+                </form>
+                <button id="dark-mode"><span class="material-symbols-outlined">dark_mode</span></button>
+                <button id="light-mode" style="display: none;"><span class="material-symbols-outlined">light_mode</span></button>
+                <button id="delete-chat"><span class="material-symbols-outlined">delete</span></button>
+            </div>
+        </div>
+        <div class="mistake-msg"><p>Gemini is AI and can make mistakes.</p></div>
+    </div>
+    <script src="script.js"></script>
+</body>
+
+</html>
